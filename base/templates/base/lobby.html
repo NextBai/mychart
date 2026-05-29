@@ -9,6 +9,15 @@
             <h1>Welcome to MyChart</h1>
             <p>A group calling application for you</p>
         </div>
+        <form id="room-form" method="GET" action="{% url 'room' %}">
+            <label for="room-name">Room name</label>
+            <input id="room-name" name="room" type="text" placeholder="daily-standup" maxlength="80" required>
+
+            <label for="display-name">Display name</label>
+            <input id="display-name" name="name" type="text" placeholder="Your name" maxlength="80" required>
+
+            <button type="submit">Join room</button>
+        </form>
     </section>
 </main>
 {% endblock content %}

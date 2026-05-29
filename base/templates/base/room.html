@@ -1,18 +1,37 @@
 {% extends 'base/main.html' %}
+{% load static %}
+
+{% block head %}
+<script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+{% endblock head %}
 
 {% block content %}
 
-<main>
-    <section>
-        <p>Room Name: <span id="room-name-wrapper"> </span></p>
+<main id="room"
+      data-app-id="{{ agora_app_id }}"
+      data-token="{{ agora_token }}"
+      data-channel="{{ room_name }}"
+      data-user-name="{{ user_name }}">
+    <section id="room-header">
+        <div>
+            <p class="eyebrow">Room</p>
+            <h1 id="room-name-wrapper">{{ room_name }}</h1>
+        </div>
+        <div id="room-status" role="status">Connecting...</div>
     </section>
 
     <section id="video-streams">
-        <div class="video-container" id="user-container-1">
-            <div class="username-wrapper"><span class="user-name">My Name</span></div>
-            <div class="video-player" id="user-1"></div>
-        </div>     
+    </section>
+
+    <section id="controls">
+        <button id="camera-btn" type="button">Camera on</button>
+        <button id="mic-btn" type="button">Mic on</button>
+        <a id="leave-btn" href="{% url 'lobby' %}">Leave</a>
     </section>
 </main>
 
 {% endblock content %}
+
+{% block scripts %}
+<script src="{% static 'js/stream.js' %}" defer></script>
+{% endblock scripts %}
