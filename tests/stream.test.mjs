@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 
 const script = readFileSync(new URL("../static/js/stream.js", import.meta.url), "utf8");
 
-function room() {
+function room(onLeave = async () => {}) {
     const tiles = new Map();
     const status = { classList: { toggle() {} } };
     const streams = {
@@ -24,10 +24,10 @@ function room() {
                 return { append() {}, appendChild() {}, remove() { tiles.delete(this.id); } };
             },
         },
-        mockClient: { subscribe: user => user.ready },
+        mockClient: { leave: onLeave, subscribe: user => user.ready },
     };
     runInNewContext(script + '\nclient = mockClient; createPlayer(1, "Local");', context);
-    return { publish: context.handleUserPublished, leave: context.handleUserLeft, status, tiles };
+    return { exit: context.leaveRoom, publish: context.handleUserPublished, leave: context.handleUserLeft, status, tiles };
 }
 
 function guest() {
@@ -77,4 +77,24 @@ test("a reused UID does not revive the previous connection", async () => {
     assert.deepEqual(old.played, []);
     assert.deepEqual(next.played, ["video"]);
     assert.equal(tiles.size, 2);
+});
+
+test("leaving locally ignores both pending and new guest streams during teardown", async () => {
+    let finish;
+    const leaving = new Promise(resolve => { finish = resolve; });
+    const { publish, exit, tiles } = room(() => leaving);
+    const pending = guest();
+    const late = guest();
+    late.uid = 8;
+    const audio = publish(pending, "audio");
+    const departure = exit();
+    const video = publish(late, "video");
+    pending.resolve();
+    late.resolve();
+    await Promise.all([audio, video]);
+    finish();
+    await departure;
+    assert.deepEqual(pending.played, []);
+    assert.deepEqual(late.played, []);
+    assert.equal(tiles.size, 1);
 });

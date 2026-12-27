@@ -11,6 +11,7 @@ const displayName = roomElement?.dataset.userName || "Guest";
 
 const remoteSessions = new Map();
 let client;
+let leavingRoom = false;
 let localTracks = [];
 let localUid;
 let cameraEnabled = true;
@@ -52,6 +53,7 @@ function updateParticipantCount() {
 }
 
 async function handleUserPublished(user, mediaType) {
+    if (leavingRoom) return;
     // Audio and video share a session until this UID leaves the room.
     if (!remoteSessions.has(user.uid)) {
         remoteSessions.set(user.uid, Symbol());
@@ -109,6 +111,7 @@ async function joinRoom() {
 }
 
 async function leaveRoom() {
+    leavingRoom = true;
     remoteSessions.clear();
     for (const track of localTracks) {
         track.stop();
