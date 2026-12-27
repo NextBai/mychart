@@ -9,6 +9,7 @@ const channel = roomElement?.dataset.channel || "default-room";
 const token = roomElement?.dataset.token || null;
 const displayName = roomElement?.dataset.userName || "Guest";
 
+const remoteSessions = new Map();
 let client;
 let localTracks = [];
 let localUid;
@@ -51,7 +52,13 @@ function updateParticipantCount() {
 }
 
 async function handleUserPublished(user, mediaType) {
+    // Audio and video share a session until this UID leaves the room.
+    if (!remoteSessions.has(user.uid)) {
+        remoteSessions.set(user.uid, Symbol());
+    }
+    const session = remoteSessions.get(user.uid);
     await client.subscribe(user, mediaType);
+    if (remoteSessions.get(user.uid) !== session) return;
 
     if (!document.getElementById(`user-container-${user.uid}`)) {
         createPlayer(user.uid, `Guest ${user.uid}`);
@@ -69,6 +76,7 @@ async function handleUserPublished(user, mediaType) {
 }
 
 function handleUserLeft(user) {
+    remoteSessions.delete(user.uid);
     removePlayer(user.uid);
     updateParticipantCount();
 }
@@ -101,6 +109,7 @@ async function joinRoom() {
 }
 
 async function leaveRoom() {
+    remoteSessions.clear();
     for (const track of localTracks) {
         track.stop();
         track.close();
